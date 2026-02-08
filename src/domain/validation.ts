@@ -28,12 +28,20 @@ const PackageSchema = z.object({
   dimensions: DimensionsSchema,
 });
 
+// Rating Options schema
+const RatingOptionsSchema = z.object({
+  version: z.string().optional(),
+  requestOption: z.enum(['Rate', 'Shop', 'RateTimeInTransit', 'ShopTimeInTransit']).optional(),
+  additionalInfo: z.string().optional(),
+});
+
 // Rate Request schema
 const RateRequestSchema = z.object({
   origin: AddressSchema,
   destination: AddressSchema,
   packages: z.array(PackageSchema).min(1, 'At least one package is required'),
   serviceLevel: z.string().optional(),
+  ratingOptions: RatingOptionsSchema.optional(),
 });
 
 export function validateRateRequest(data: unknown): RateRequest {

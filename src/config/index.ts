@@ -20,6 +20,9 @@ interface AppConfig {
   // UPS API
   UPS_API_BASE_URL: string;
   UPS_API_TIMEOUT: number;
+  UPS_RATING_API_VERSION: string;
+  UPS_RATING_REQUEST_OPTION: 'Rate' | 'Shop' | 'RateTimeInTransit' | 'ShopTimeInTransit';
+  UPS_TRANSACTION_SOURCE: string;
 
   // Server
   PORT: number;
@@ -36,6 +39,9 @@ function getConfig(): AppConfig {
 
     UPS_API_BASE_URL: process.env.UPS_API_BASE_URL || 'https://onlinetools.ups.com/ship/v1',
     UPS_API_TIMEOUT: parseInt(process.env.UPS_API_TIMEOUT || '30000', 10),
+    UPS_RATING_API_VERSION: process.env.UPS_RATING_API_VERSION || 'v2409',
+    UPS_RATING_REQUEST_OPTION: (process.env.UPS_RATING_REQUEST_OPTION as any) || 'Rate',
+    UPS_TRANSACTION_SOURCE: process.env.UPS_TRANSACTION_SOURCE || 'testing',
 
     PORT: parseInt(process.env.PORT || '3000', 10),
   };

@@ -18,14 +18,14 @@ export interface Address {
 }
 
 export interface Package {
-    weight: number; // in pounds
+    weight: number; // in pounds is used in USA 
     dimensions: Dimensions;
 }
 
 export interface Dimensions {
-    length: number; // in inches
-    width: number;  // in inches
-    height: number; // in inches
+    length: number; // all 3 in inches
+    width: number;  
+    height: number; 
 }
 
 export interface Rate {

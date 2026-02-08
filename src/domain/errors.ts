@@ -40,6 +40,13 @@ export class RateLimitError extends CarrierIntegrationError {
   }
 }
 
+export class ForbiddenError extends CarrierIntegrationError {
+  constructor(message: string = 'Forbidden: Blocked Merchant', details?: Record<string, unknown>) {
+    super(message, 403, details);
+    Object.setPrototypeOf(this, ForbiddenError.prototype);
+  }
+}
+
 export class ExternalServiceError extends CarrierIntegrationError {
   constructor(
     message: string,

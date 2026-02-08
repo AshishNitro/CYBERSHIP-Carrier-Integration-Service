@@ -163,3 +163,32 @@ export interface RateQuoteNormalized {
   currency: string;      // ISO currency code
   estimatedDeliveryDate?: string; // ISO 8601 format
 }
+
+/**
+ * Common error response format from UPS Rating API
+ * Used for 400, 401, 403, 429 error responses
+ * 
+ * This represents the error details within the response wrapper
+ */
+export interface CommonErrorResponse {
+  errors?: Array<{
+    code?: string;
+    message?: string;
+    detail?: string;
+    transactionId?: string;
+  }>;
+  statusCode?: string;
+  statusDescription?: string;
+  transactionReference?: {
+    customerContext?: string;
+    transactionId?: string;
+  };
+}
+
+/**
+ * HTTP error response wrapper from UPS API
+ * For 400, 401, 403, 429 responses
+ */
+export interface HTTPErrorResponse {
+  response?: CommonErrorResponse;
+}

@@ -18,6 +18,7 @@ import {
   TimeoutError,
   AuthenticationError,
   RateLimitError,
+  ForbiddenError,
   ExternalServiceError,
 } from '../../src/domain/errors';
 import { OAuthTokenResponse } from '../../src/carriers/ups/auth/types';
@@ -67,7 +68,7 @@ describe('UPS Rating Service', () => {
     it('should build valid UPS API request from domain model', async () => {
       const validRequest: RateRequest = simpleDomesticRequest;
 
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(validRequest);
 
@@ -77,7 +78,7 @@ describe('UPS Rating Service', () => {
 
     it('should handle multi-package requests', async () => {
       const request: RateRequest = multiPackageRequest;
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(request);
 
@@ -145,7 +146,7 @@ describe('UPS Rating Service', () => {
 
   describe('Successful Response Processing', () => {
     it('should normalize UPS response to domain model', async () => {
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(simpleDomesticRequest);
 
@@ -162,7 +163,7 @@ describe('UPS Rating Service', () => {
     });
 
     it('should handle UPS service code mapping', async () => {
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(simpleDomesticRequest);
 
@@ -176,7 +177,7 @@ describe('UPS Rating Service', () => {
     });
 
     it('should parse estimated delivery dates correctly', async () => {
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(simpleDomesticRequest);
 
@@ -188,7 +189,7 @@ describe('UPS Rating Service', () => {
     });
 
     it('should return all available service options', async () => {
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(simpleDomesticRequest);
 
@@ -201,19 +202,19 @@ describe('UPS Rating Service', () => {
   });
 
   describe('Error Handling - HTTP Status Codes', () => {
-    it('should throw ExternalServiceError on 4xx client errors', async () => {
-      httpClientMock.mockError('/rating', 400, {
+     it('should throw ValidationError on 400 Bad Request', async () => {
+      httpClientMock.mockError('/rating/v2409/Rate', 400, {
         error: 'invalid_request',
         message: 'Invalid request parameters',
       });
 
       await expect(ratingService.getRates(simpleDomesticRequest)).rejects.toThrow(
-        ExternalServiceError
+        ValidationError
       );
     });
 
     it('should throw AuthenticationError on 401 Unauthorized', async () => {
-      httpClientMock.mockError('/rating', 401, {
+      httpClientMock.mockError('/rating/v2409/Rate', 401, {
         error: 'unauthorized',
       });
 
@@ -223,19 +224,19 @@ describe('UPS Rating Service', () => {
       );
     });
 
-    it('should throw ExternalServiceError on 403 Forbidden', async () => {
-      httpClientMock.mockError('/rating', 403, {
+    it('should throw ForbiddenError on 403 Forbidden', async () => {
+      httpClientMock.mockError('/rating/v2409/Rate', 403, {
         error: 'forbidden',
         message: 'Access denied',
       });
 
       await expect(ratingService.getRates(simpleDomesticRequest)).rejects.toThrow(
-        ExternalServiceError
+        ForbiddenError
       );
     });
 
     it('should throw RateLimitError on 429 Rate Limit Exceeded', async () => {
-      httpClientMock.mockError('/rating', 429, {
+      httpClientMock.mockError('/rating/v2409/Rate', 429, {
         error: 'rate_limit_exceeded',
         message: 'Too many requests',
       });
@@ -246,7 +247,7 @@ describe('UPS Rating Service', () => {
     });
 
     it('should throw ExternalServiceError on 5xx server errors', async () => {
-      httpClientMock.mockError('/rating', 500, {
+      httpClientMock.mockError('/rating/v2409/Rate', 500, {
         error: 'server_error',
         message: 'Internal server error',
       });
@@ -257,7 +258,7 @@ describe('UPS Rating Service', () => {
     });
 
     it('should throw RateError on 503 Service Unavailable', async () => {
-      httpClientMock.mockError('/rating', 503, {
+      httpClientMock.mockError('/rating/v2409/Rate', 503, {
         error: 'service_unavailable',
       });
 
@@ -267,7 +268,7 @@ describe('UPS Rating Service', () => {
 
   describe('Error Handling - API Responses', () => {
     it('should handle UPS error response (invalid address)', async () => {
-      httpClientMock.mockResponse('/rating', invalidAddressErrorResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', invalidAddressErrorResponse);
 
       await expect(ratingService.getRates(simpleDomesticRequest)).rejects.toThrow(
         RateError
@@ -285,7 +286,7 @@ describe('UPS Rating Service', () => {
         },
       };
 
-      httpClientMock.mockResponse('/rating', errorResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', errorResponse);
 
       await expect(ratingService.getRates(simpleDomesticRequest)).rejects.toThrow(
         RateError
@@ -296,7 +297,7 @@ describe('UPS Rating Service', () => {
   describe('Error Handling - Network Issues', () => {
     it('should throw TimeoutError on request timeout', async () => {
       // Only timeout for /rating so OAuth token request succeeds first
-      httpClientMock.mockTimeout('/rating');
+      httpClientMock.mockTimeout('/rating/v2409/Rate');
 
       await expect(ratingService.getRates(simpleDomesticRequest)).rejects.toThrow(
         TimeoutError
@@ -313,7 +314,7 @@ describe('UPS Rating Service', () => {
 
   describe('OAuth Integration', () => {
     it('should obtain token before making rating request', async () => {
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(simpleDomesticRequest);
 
@@ -322,13 +323,13 @@ describe('UPS Rating Service', () => {
     });
 
     it('should use cached token for subsequent requests', async () => {
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       await ratingService.getRates(simpleDomesticRequest);
 
       // Clear the token endpoint mock to ensure we're using cached token
       httpClientMock.clearMocks();
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(multiPackageRequest);
       expect(response.quotes).toBeDefined();
@@ -337,7 +338,7 @@ describe('UPS Rating Service', () => {
 
   describe('Integration - Complex Scenarios', () => {
     it('should handle heavy shipment request', async () => {
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(heavyShipmentRequest);
 
@@ -346,7 +347,7 @@ describe('UPS Rating Service', () => {
     });
 
     it('should normalize currency to USD', async () => {
-      httpClientMock.mockResponse('/rating', successfulMultipleServicesResponse);
+      httpClientMock.mockResponse('/rating/v2409/Rate', successfulMultipleServicesResponse);
 
       const response = await ratingService.getRates(simpleDomesticRequest);
 

@@ -9,6 +9,7 @@ import { createErrorForStatus } from './types';
 
 export interface HttpRequestConfig extends AxiosRequestConfig {
   headers?: Record<string, string>;
+  params?: Record<string, unknown>;
 }
 
 export class HttpClient {
@@ -76,11 +77,13 @@ export class HttpClient {
       } as any) as any;
 
       // Handle HTTP error status codes with appropriate error types
+      // Extract response body which may contain error details (CommonErrorResponse)
       if (response.status >= 400) {
+        const errorDetails = response.data as Record<string, unknown>;
         createErrorForStatus(
           response.status,
           response.statusText,
-          response.data as Record<string, unknown>
+          errorDetails
         );
       }
 
@@ -106,10 +109,12 @@ export class HttpClient {
 
     if (error.response) {
       // Server responded with error status
+      // Extract response body which may contain CommonErrorResponse details
+      const errorDetails = error.response.data as Record<string, unknown>;
       createErrorForStatus(
         error.response.status,
         error.response.statusText,
-        error.response.data as Record<string, unknown>
+        errorDetails
       );
     }
 
