@@ -1,11 +1,20 @@
 # Carrier Integration Service
 
-## Key Design Decisions
-- **Carrier abstraction**: A shared `CarrierClient` contract for consistent carrier integrations.
-- **Domain vs. API models**: Stable domain types with explicit mappers per carrier.
-- **Dependency injection**: Swappable services for testability.
-- **OAuth token lifecycle**: Cached tokens with refresh buffer.
-- **Structured errors**: Custom errors with status codes and details.
+A TypeScript service for integrating shipping carriers (UPS) to fetch shipping rates with OAuth authentication, type safety, and extensible architecture.
+
+## Design Decisions
+
+**Carrier Abstraction**: All carriers implement a shared `CarrierClient` abstract base class. This allows adding new carriers (FedEx, DHL) without modifying existing UPS code. Each carrier has its own directory under `carriers/`.
+
+**Domain vs. API Models**: The service maintains stable internal domain types (`RateRequest`, `RateResponse`) separate from carrier-specific API schemas. Explicit mapper classes translate between them, protecting the core logic from external API changes.
+
+**OAuth Token Management**: The `OAuthManager` handles the full token lifecycle—acquisition, caching, and automatic refresh with a 60-second expiry buffer. This is completely transparent to calling code.
+
+**Dependency Injection**: Services accept dependencies via constructor parameters, enabling easy mocking for tests and flexible configuration.
+
+**Typed Errors**: Custom error classes (`ValidationError`, `AuthenticationError`, `RateLimitError`, etc.) provide structured, actionable information with status codes and context instead of generic error messages.
+
+**Runtime Validation**: Zod schemas validate all incoming requests before making external API calls, catching issues early with clear error messages.
 
 ## Directory Structure
 ```
@@ -51,22 +60,22 @@ tests/
 ## How to Run
 
 ### Prerequisites
-- Node.js 14+
-- npm 6+
+- Node.js 16+ and npm
+- UPS Developer Account credentials
 
-### Install
+### Setup
 ```bash
-cd carrier-integration-service
+# Install dependencies
 npm install
+
+# Create .env file with your UPS credentials (see .env.example)
+UPS_OAUTH_CLIENT_ID=your_client_id
+UPS_OAUTH_CLIENT_SECRET=your_client_secret
+UPS_OAUTH_URL=https://onlinetools.ups.com/security/v1/oauth/token
+UPS_API_BASE_URL=https://onlinetools.ups.com/ship/v1
 ```
 
-### Configure
-```bash
-cp .env.example .env
-```
-Set your UPS credentials in `.env`.
-
-### Tests
+### Run Tests
 ```bash
 npm test
 ```
@@ -77,9 +86,42 @@ npm run build
 ```
 
 ## Improvements With More Time
-- Label purchase integration (request/response types, service, mapper, tests).
-- Tracking integration (domain types, service, mapper, tests).
-- Address validation service for cleaner inputs and better error messages.
-- Circuit breaker and retry strategy for resiliency.
-- Metrics and tracing (latency, success rate, error taxonomy).
-- Rate caching with configurable TTL.
+
+**Architecture & Scalability**
+- Monorepo structure with shared packages (common types, utilities, configurations)
+- Separate packages for each carrier, core domain logic, and API layer
+- Workspace orchestration with Turborepo or Nx for efficient builds and testing
+
+**Database Integration**
+- Prisma ORM with PostgreSQL for persistent storage
+- Store rate quotes with TTL for caching and analytics
+- Track shipment history, carrier responses, and audit logs
+- Save OAuth tokens securely with encrypted credentials
+- Query optimization for rate comparison and historical data analysis
+
+**Additional Carrier Features**
+- Label purchase and tracking integrations with similar service/mapper architecture
+- Support for multi-package shipments (currently uses first package only)
+
+**Resilience & Error Recovery**
+- Circuit breaker pattern to prevent cascading failures
+- Automatic retry with exponential backoff for transient errors
+- Rate limiting and request throttling
+
+**Validation & Data Quality**
+- Address validation service to catch invalid addresses before rating
+- Enhanced input validation for package dimensions and weights
+
+**Observability**
+- Distributed tracing and metrics (latency, success rates, error types)
+- Structured logging with correlation IDs
+- Error taxonomy for smarter alerting
+
+**Performance**
+- Rate caching with configurable TTL to reduce API calls
+- Batch rating requests where supported by carrier APIs
+
+**Testing**
+- Additional edge case coverage (international shipments, hazmat, etc.)
+- Load testing to validate performance under stress
+- Contract tests against live UPS sandbox environment
